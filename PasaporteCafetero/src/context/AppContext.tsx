@@ -1,13 +1,19 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STANDS } from '../data/mockData';
 
 const STORAGE_KEY = 'app_state';
 
 export interface Usuario {
+  cedula: string;
   nombre: string;
-  email?: string;
+  whatsapp: string;
+  municipio: string;
+  departamento: string;
   puntos: number;
+  nivel: string;
   sellos: string[];
+  creadoEn: number;
 }
 
 export interface Transaccion {
@@ -47,7 +53,7 @@ type Action =
 const initialState: AppState = {
   usuario: null,
   transacciones: [],
-  stands: [],
+  stands: STANDS,
   happyHour: false,
   notificaciones: [],
 };
