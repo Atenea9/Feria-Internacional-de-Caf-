@@ -1,0 +1,46 @@
+Perfecto. Aquí el contexto completo para continuar en otro chat:
+CONTEXTO — Pasaporte Cafetero (Replit)
+Qué es: App móvil React Native + Expo (TypeScript) para la Feria Internacional de Café del Tolima. Sin Firebase, sin mapas externos, sin EAS — todo en local con AsyncStorage + Context API.
+Stack: React Native + Expo, TypeScript, @react-navigation, AsyncStorage, react-native-qrcode-svg, react-native-svg, expo-barcode-scanner, expo-sharing, date-fns.
+Paleta de colores (usar en TODAS las pantallas):
+
+```
+bg: '#1A0F00'        // fondo principal
+card: '#2C1A00'      // tarjetas
+card2: '#3D2400'     // tarjetas secundarias
+gold: '#C8860A'      // dorado principal
+goldLight: '#E8A830' // dorado claro
+green: '#2E5016'     // verde musgo
+text: '#F5EDD8'      // texto principal
+muted: '#A89070'     // texto secundario
+```
+
+Estructura de carpetas:
+
+```
+/src/screens/
+/src/components/
+/src/navigation/
+/src/context/AppContext.tsx
+/src/data/mockData.ts
+/src/hooks/
+/src/utils/
+```
+
+Archivos completados y funcionando:
+`mockData.ts` — 8 municipios (Ibagué, Planadas, Rio Blanco, Casabianca, Herrera, Alpujarra, Ataco, Chaparral), 8 stands, 4 premios, 4 niveles.
+`AppContext.tsx` — useReducer + AsyncStorage. Interface Usuario completa: `{ cedula, nombre, whatsapp, municipio, departamento, puntos, nivel, sellos[], creadoEn }`. Actions: SET_USUARIO, AGREGAR_TRANSACCION, ACUNAR_SELLO, SUMAR_PUNTOS, TOGGLE_HAPPY_HOUR, AGREGAR_NOTIF, RESTORE_STATE. stands inicializado con STANDS del mock.
+`HomeScreen.tsx` — Diseño premium oscuro completo. Header con logo + campana + avatar, grid de 4 stats (puntos, sellos, compras COP, nivel), banner "Ver mi Pasaporte", 6 accesos rápidos, sección Happy Hour reactiva, banner premios, carrusel municipios, agenda del día, barra progreso sellos, bottom nav con 5 tabs (QR central elevado).
+`RegistroScreen.tsx` — Formulario completo. Botón "Simular escaneo de cédula", campos cédula/nombre/WhatsApp(+57)/municipio(dropdown)/departamento(fijo), vista previa del pasaporte en tiempo real, botón crear con loading, persistencia en AsyncStorage.
+`App.tsx` — RootNavigator: sin usuario → RegistroScreen, con usuario → HomeScreen. Persistencia funciona al recargar.
+Lo que falta por construir (en orden):
+
+1. `PasaporteScreen.tsx` — QR único, álbum de sellos con animación, historial compras, niveles
+2. `RankingScreen.tsx` — Ranking simulado, premios con progreso
+3. `MapaScreen.tsx` — Mapa SVG del recinto, stands tocables
+4. `VendedorScreen.tsx` — Scanner QR, registro de compra, historial del stand
+5. `AdminScreen.tsx` — PIN 2025, dashboard analítico, happy hour toggle, exportar CSV
+6. `NotificacionesScreen.tsx` — Lista de notificaciones con badge
+7. `AppNavigator.tsx` — Bottom tabs completos, stacks por rol
+Referencia visual: Diseño estilo app de feria colombiana premium — fondo muy oscuro café (`#1A0F00`), tarjetas `#2C1A00`, tipografía en mayúsculas con letterSpacing, acentos dorados, secciones con título en dorado pequeño uppercase, cards con borde `gold + '30'`. Ver imagen de referencia adjunta en el historial.
+Próximo prompt a dar: PasaporteScreen.tsx con QR generado desde la cédula, álbum de sellos (obtenidos en color, pendientes en gris), barra de progreso, historial de compras y botón compartir. Misma paleta oscura dorada.
