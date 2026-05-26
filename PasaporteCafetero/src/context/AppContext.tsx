@@ -50,8 +50,15 @@ type Action =
   | { type: 'AGREGAR_NOTIF'; payload: Notificacion }
   | { type: 'RESTORE_STATE'; payload: AppState };
 
+const DEMO_USER: Usuario = {
+  cedula: '1107654321', nombre: 'Carlos Andrés Rojas',
+  whatsapp: '3156789012', municipio: 'Chaparral',
+  departamento: 'Tolima', puntos: 320, nivel: 'Conocedor',
+  sellos: ['Ibagué', 'Planadas', 'Chaparral'], creadoEn: Date.now(),
+};
+
 const initialState: AppState = {
-  usuario: null,
+  usuario: DEMO_USER,
   transacciones: [],
   stands: STANDS,
   happyHour: false,
@@ -82,8 +89,14 @@ function appReducer(state: AppState, action: Action): AppState {
       return { ...state, happyHour: !state.happyHour };
     case 'AGREGAR_NOTIF':
       return { ...state, notificaciones: [action.payload, ...state.notificaciones] };
-    case 'RESTORE_STATE':
-      return { ...state, ...action.payload };
+    case 'RESTORE_STATE': {
+      const restored = action.payload;
+      return {
+        ...state,
+        ...restored,
+        usuario: restored.usuario ?? state.usuario,
+      };
+    }
     default:
       return state;
   }

@@ -91,8 +91,8 @@ const SelloItem: React.FC<SelloProps> = ({ municipio, obtenido, index }) => {
   const onPress = () => {
     if (!obtenido) return;
     Animated.sequence([
-      Animated.spring(scale, { toValue: 1.15, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1.15, useNativeDriver: false }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: false }),
     ]).start();
   };
 

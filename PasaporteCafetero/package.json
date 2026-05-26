@@ -10,6 +10,7 @@
     "date-fns": "^4.3.0",
     "expo": "~56.0.4",
     "expo-barcode-scanner": "^13.0.1",
+    "expo-linear-gradient": "~56.0.4",
     "expo-sharing": "~56.0.13",
     "expo-status-bar": "~56.0.4",
     "react": "19.2.3",

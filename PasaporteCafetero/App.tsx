@@ -5,9 +5,7 @@ import RegistroScreen from './src/screens/RegistroScreen';
 
 function RootNavigator() {
   const { state } = useApp();
-  if (!state.usuario) {
-    return <RegistroScreen onRegistrado={() => {}} />;
-  }
+  if (!state.usuario) return <RegistroScreen onRegistrado={() => {}} />;
   return <HomeScreen />;
 }
 

@@ -1,382 +1,525 @@
-import React from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import {
   StyleSheet, Text, View, ScrollView,
-  TouchableOpacity, SafeAreaView, Dimensions, StatusBar
+  TouchableOpacity, Dimensions, Animated, Platform,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Path, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useApp } from '../context/AppContext';
 import { MUNICIPIOS } from '../data/mockData';
+import { DonutRing, HorizontalBarChart, VerticalBarChart, StatPill } from '../components/Charts';
 
-const { width } = Dimensions.get('window');
+const { width: SW } = Dimensions.get('window');
+
+// ── Paleta definitiva ─────────────────────────────────────────────────────────
 const C = {
-  bg: '#1A0F00', card: '#2C1A00', card2: '#3D2400',
-  gold: '#C8860A', goldLight: '#E8A830',
-  green: '#2E5016', greenLight: '#4A7A25',
+  bg: '#0D0800', card: '#1E1000', card2: '#2C1A00', card3: '#3D2400',
+  gold: '#C8860A', goldLight: '#E8A830', goldDim: '#8B5E07',
+  green: '#2E5016', greenLight: '#4A8C28',
   text: '#F5EDD8', muted: '#A89070', white: '#FFFFFF',
+  border: '#C8860A25', borderBright: '#C8860A60',
+  red: '#C0392B', teal: '#0E6655',
 };
 
+// ── Datos mock para la feria ──────────────────────────────────────────────────
+const FERIA_STATS = {
+  visitantesHoy: 1847, standsActivos: 8,
+  puntosDistribuidos: 45230, premiosEntregados: 23,
+};
+const STANDS_RANKING = [
+  { label: 'Café Planadas', value: 342, color: C.gold,       emoji: '☕' },
+  { label: 'Artesanías Ibagué', value: 289, color: '#8E6BBF', emoji: '🎨' },
+  { label: 'Sabores Rio Blanco', value: 256, color: '#1E88E5', emoji: '💧' },
+  { label: 'Oro Verde',     value: 198, color: '#F57F17', emoji: '🌻' },
+  { label: 'Herrera Natural', value: 175, color: '#6A1B9A', emoji: '🍇' },
+];
+const HOURLY_DATA = [
+  { label: '9a', value: 45 },  { label: '10a', value: 89 },
+  { label: '11a', value: 134 },{ label: '12p', value: 167, active: true },
+  { label: '1p', value: 145 }, { label: '2p', value: 178, active: true },
+  { label: '3p', value: 156 }, { label: '4p', value: 189, active: true },
+  { label: '5p', value: 167 }, { label: '6p', value: 123 },
+];
 const AGENDA = [
-  { icon: '☕', titulo: 'Cata de Café Especial', hora: '11:00 a.m. - 12:30 p.m.', lugar: 'Salón de Cataciones' },
-  { icon: '🎤', titulo: 'Charla: Innovación en Café', hora: '2:00 p.m. - 3:30 p.m.', lugar: 'Auditorio Principal' },
-  { icon: '🎵', titulo: 'Show Musical en Vivo', hora: '6:00 p.m. - 8:00 p.m.', lugar: 'Plazoleta Principal' },
+  { icon: '☕', titulo: 'Cata de Café Especial', hora: '11:00 – 12:30', lugar: 'Salón de Cataciones', activo: false },
+  { icon: '🎤', titulo: 'Charla: Innovación en Café', hora: '2:00 – 3:30', lugar: 'Auditorio Principal', activo: true },
+  { icon: '🎵', titulo: 'Show Musical en Vivo', hora: '6:00 – 8:00', lugar: 'Plazoleta Principal', activo: false },
 ];
-
-const CATEGORIAS = [
-  { icon: '☕', label: 'Café de Origen' },
-  { icon: '🎨', label: 'Artesanías' },
-  { icon: '🍽️', label: 'Gastronomía' },
-  { icon: '🌿', label: 'Agroturismo' },
-];
-
 const ACCESOS = [
-  { icon: '📷', label: 'Escanear QR' },
-  { icon: '🗺️', label: 'Mapa de la Feria' },
-  { icon: '🏪', label: 'Stands' },
-  { icon: '🏆', label: 'Ranking' },
-  { icon: '🏅', label: 'Mis Sellos' },
-  { icon: '🛒', label: 'Mis Compras' },
+  { icon: '📷', label: 'Escanear QR' }, { icon: '🗺️', label: 'Mapa' },
+  { icon: '🏪', label: 'Stands' },      { icon: '🏆', label: 'Ranking' },
+  { icon: '🏅', label: 'Mis Sellos' },  { icon: '🛒', label: 'Compras' },
 ];
 
+// ── Live Dot ──────────────────────────────────────────────────────────────────
+const LiveDot = () => {
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.5, duration: 700, useNativeDriver: false }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: false }),
+      ])
+    ).start();
+  }, []);
+  return (
+    <View style={{ width: 12, height: 12, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[s.livePulse, { transform: [{ scale: pulse }] }]} />
+      <View style={s.liveDot} />
+    </View>
+  );
+};
+
+// ── MunicipioCard ─────────────────────────────────────────────────────────────
+const MunicipioCard = ({ m, visitado }: { m: typeof MUNICIPIOS[0]; visitado: boolean }) => {
+  const scale = useRef(new Animated.Value(1)).current;
+  const onPress = () => {
+    Animated.sequence([
+      Animated.spring(scale, { toValue: 0.94, useNativeDriver: false }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: false }),
+    ]).start();
+  };
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={1}>
+      <Animated.View style={[s.munCard, { transform: [{ scale }], borderColor: visitado ? m.color + '90' : C.border }]}>
+        <LinearGradient colors={[m.color + '30', m.color + '08']} style={s.munGrad}>
+          <View style={[s.munIconBox, { backgroundColor: m.color + '25', borderColor: m.color + '50' }]}>
+            <Text style={s.munEmoji}>{m.emoji}</Text>
+          </View>
+          {visitado && (
+            <View style={[s.munCheck, { backgroundColor: m.color }]}>
+              <Text style={{ fontSize: 9, color: '#fff', fontWeight: '900' }}>✓</Text>
+            </View>
+          )}
+          <Text style={s.munNombre} numberOfLines={1}>{m.nombre}</Text>
+          <Text style={s.munSub}>Tolima</Text>
+          <View style={[s.munBadge, { backgroundColor: visitado ? m.color + '30' : C.card2 }]}>
+            <Text style={[s.munBadgeTxt, { color: visitado ? m.color : C.muted }]}>
+              {visitado ? 'Visitado' : 'Pendiente'}
+            </Text>
+          </View>
+        </LinearGradient>
+      </Animated.View>
+    </TouchableOpacity>
+  );
+};
+
+// ── HomeScreen ────────────────────────────────────────────────────────────────
 export default function HomeScreen() {
   const { state } = useApp();
   const usuario = state.usuario;
-  const puntos = usuario?.puntos ?? 0;
-  const sellos = usuario?.sellos?.length ?? 0;
-  const nombre = usuario?.nombre ?? 'Cafetero';
-  const nivel = usuario?.nivel ?? 'Visitante';
+  const puntos   = usuario?.puntos ?? 0;
+  const sellos   = usuario?.sellos?.length ?? 0;
+  const nombre   = usuario?.nombre ?? 'Cafetero';
+  const nivel    = usuario?.nivel ?? 'Visitante';
+  const notifNL  = state.notificaciones.filter(n => !n.leida).length;
+  const pctSellos = Math.round((sellos / MUNICIPIOS.length) * 100);
 
-  const getNivelNum = () => {
-    if (puntos >= 500) return 4;
-    if (puntos >= 250) return 3;
-    if (puntos >= 100) return 2;
-    return 1;
-  };
-
-  const totalCompras = state.transacciones.reduce(
-    (sum, t) => sum + ((t as any).monto ?? 0), 0
-  );
-
-  const notifNoLeidas = state.notificaciones.filter(n => !n.leida).length;
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+  const heroScale     = useRef(new Animated.Value(0.95)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(headerOpacity, { toValue: 1, duration: 500, useNativeDriver: false }),
+      Animated.spring(heroScale, { toValue: 1, useNativeDriver: false }),
+    ]).start();
+  }, []);
 
   return (
-    <SafeAreaView style={s.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={C.card} />
+    <View style={s.root}>
+      {/* ── Sticky Header ── */}
+      <Animated.View style={[s.headerShell, { opacity: headerOpacity }]}>
+        <LinearGradient colors={['#2C1A00', '#1A0E00']} style={s.header}>
+          {/* Brand */}
+          <View style={s.brandWrap}>
+            <View style={s.brandIconRing}>
+              <Text style={{ fontSize: 18 }}>🌿</Text>
+            </View>
+            <View>
+              <Text style={s.brand1}>PASAPORTE</Text>
+              <Text style={s.brand2}>CAFETERO · TOLIMA 2026</Text>
+            </View>
+          </View>
+          {/* Right */}
+          <View style={s.headerRight}>
+            <TouchableOpacity style={s.bellBtn}>
+              <Text style={{ fontSize: 20 }}>🔔</Text>
+              {notifNL > 0 && (
+                <View style={s.bellBadge}><Text style={s.bellBadgeTxt}>{notifNL}</Text></View>
+              )}
+            </TouchableOpacity>
+            <LinearGradient colors={[C.goldLight, C.gold]} style={s.avatar}>
+              <Text style={s.avatarTxt}>{nombre.charAt(0).toUpperCase()}</Text>
+            </LinearGradient>
+          </View>
+        </LinearGradient>
+      </Animated.View>
+
       <ScrollView style={s.scroll} showsVerticalScrollIndicator={false}>
 
-        {/* HEADER */}
-        <View style={s.header}>
-          <View style={s.headerRow}>
-            <View>
-              <View style={s.brandRow}>
-                <Text style={s.brandIcon}>🌿</Text>
-                <View>
-                  <Text style={s.brand1}>PASAPORTE</Text>
-                  <Text style={s.brand2}>CAFETERO</Text>
+        {/* ── HERO ── */}
+        <Animated.View style={[s.hero, { transform: [{ scale: heroScale }] }]}>
+          <LinearGradient colors={['#3D2400', '#1A0F00', '#0D0800']} style={s.heroGrad}>
+            {/* Decorative SVG orb */}
+            <View style={s.orbWrap}>
+              <Svg width={260} height={260} style={{ opacity: 0.18 }}>
+                <Defs>
+                  <RadialGradient id="orb" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0%" stopColor={C.goldLight} stopOpacity="1" />
+                    <Stop offset="100%" stopColor={C.gold} stopOpacity="0" />
+                  </RadialGradient>
+                </Defs>
+                <Circle cx="130" cy="130" r="130" fill="url(#orb)" />
+              </Svg>
+            </View>
+
+            <View style={s.heroContent}>
+              {/* Greeting */}
+              <View style={s.levelChip}>
+                <Text style={s.levelChipTxt}>{'★ ' + nivel.toUpperCase()}</Text>
+              </View>
+              <Text style={s.heroGreeting}>¡Hola,</Text>
+              <Text style={s.heroName}>{nombre.split(' ')[0]}!</Text>
+              <Text style={s.heroSub}>Tu viaje cafetero continúa</Text>
+
+              {/* Donut + quick stats */}
+              <View style={s.heroStats}>
+                <DonutRing
+                  percentage={pctSellos}
+                  size={130}
+                  strokeWidth={9}
+                  centerLabel={`${sellos}/${MUNICIPIOS.length}`}
+                  centerSub="sellos"
+                />
+                <View style={s.heroStatsList}>
+                  <View style={s.heroStatItem}>
+                    <Text style={s.heroStatVal}>{puntos.toLocaleString()}</Text>
+                    <Text style={s.heroStatKey}>PUNTOS</Text>
+                  </View>
+                  <View style={s.statDivider} />
+                  <View style={s.heroStatItem}>
+                    <Text style={s.heroStatVal}>{sellos}</Text>
+                    <Text style={s.heroStatKey}>SELLOS</Text>
+                  </View>
+                  <View style={s.statDivider} />
+                  <View style={s.heroStatItem}>
+                    <Text style={[s.heroStatVal, { fontSize: 14 }]}>{nivel.split(' ')[0]}</Text>
+                    <Text style={s.heroStatKey}>NIVEL</Text>
+                  </View>
                 </View>
               </View>
-              <Text style={s.headerSub}>Feria Internacional del Café{'\n'}Chaparral, Tolima 2026</Text>
             </View>
-            <View style={s.headerRight}>
-              <TouchableOpacity style={s.bellWrap}>
-                <Text style={s.bellIcon}>🔔</Text>
-                {notifNoLeidas > 0 && (
-                  <View style={s.badge}>
-                    <Text style={s.badgeText}>{notifNoLeidas}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-              <View style={s.avatar}>
-                <Text style={s.avatarText}>{nombre.charAt(0).toUpperCase()}</Text>
-              </View>
-            </View>
-          </View>
+          </LinearGradient>
+        </Animated.View>
 
-          {/* SALUDO */}
-          <Text style={s.saludo}>¡Hola, {nombre.split(' ')[0]}!</Text>
-          <Text style={s.saludoSub}>Tu viaje cafetero apenas comienza</Text>
-
-          {/* STATS GRID */}
-          <View style={s.statsGrid}>
-            <View style={s.statBox}>
-              <Text style={s.statIcon}>⭐</Text>
-              <Text style={s.statVal}>{puntos.toLocaleString()}</Text>
-              <Text style={s.statKey}>PUNTOS TOTALES</Text>
-              <Text style={s.statSub}>puntos</Text>
-            </View>
-            <View style={s.statBox}>
-              <Text style={s.statIcon}>📍</Text>
-              <Text style={s.statVal}>{sellos} / {MUNICIPIOS.length}</Text>
-              <Text style={s.statKey}>MUNICIPIOS VISITADOS</Text>
-              <Text style={s.statSub}>sellos obtenidos</Text>
-            </View>
-            <View style={s.statBox}>
-              <Text style={s.statIcon}>🛒</Text>
-              <Text style={s.statVal}>${totalCompras.toLocaleString()}</Text>
-              <Text style={s.statKey}>COMPRAS TOTALES</Text>
-              <Text style={s.statSub}>COP</Text>
-            </View>
-            <View style={s.statBox}>
-              <Text style={s.statIcon}>🏅</Text>
-              <Text style={s.statVal}>{nivel}</Text>
-              <Text style={s.statKey}>TU NIVEL ACTUAL</Text>
-              <Text style={s.statSub}>Nivel {getNivelNum()}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* PASAPORTE BANNER */}
-        <View style={s.pasaporteBanner}>
-          <View style={s.pasaporteLeft}>
-            <Text style={s.pasaporteTitleSm}>PASAPORTE CAFETERO</Text>
-            <Text style={s.pasaporteSub}>TU IDENTIDAD CAFETERA</Text>
-            <TouchableOpacity style={s.pasaporteBtn}>
-              <Text style={s.pasaporteBtnText}>VER MI PASAPORTE</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={s.pasaporteEmoji}>🪪</Text>
-        </View>
-
-        {/* ACCESOS RÁPIDOS */}
+        {/* ── ACCESOS RÁPIDOS ── */}
         <View style={s.section}>
-          <Text style={s.sectionTitle}>ACCESOS RÁPIDOS</Text>
+          <View style={s.sectionRow}>
+            <Text style={s.sectionTitle}>ACCESOS RÁPIDOS</Text>
+          </View>
           <View style={s.accesosGrid}>
             {ACCESOS.map((a, i) => (
-              <TouchableOpacity key={i} style={s.accesoItem}>
-                <View style={s.accesoIconBox}>
-                  <Text style={s.accesoIcon}>{a.icon}</Text>
-                </View>
-                <Text style={s.accesoLabel}>{a.label}</Text>
+              <TouchableOpacity key={i} style={s.accesoItem} activeOpacity={0.75}>
+                <LinearGradient colors={[C.card2, C.card]} style={s.accesoGrad}>
+                  <View style={s.accesoIconBox}>
+                    <Text style={s.accesoIcon}>{a.icon}</Text>
+                  </View>
+                  <Text style={s.accesoLabel}>{a.label}</Text>
+                </LinearGradient>
               </TouchableOpacity>
             ))}
           </View>
         </View>
 
-        {/* HAPPY HOUR / ACTIVIDAD EN VIVO */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>ACTIVIDAD EN VIVO</Text>
-          <View style={[s.liveCard, state.happyHour && s.liveCardActive]}>
-            <View style={s.liveRow}>
-              <View style={[s.liveDot, state.happyHour && s.liveDotActive]} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.liveTitle}>
-                  {state.happyHour ? 'Happy Hour Activo' : 'Happy Hour Inactivo'}
-                </Text>
-                <Text style={s.liveSub}>
-                  {state.happyHour ? 'Doble de puntos hasta las 5:00 p.m.' : 'Próximamente puntos dobles'}
-                </Text>
-              </View>
-              {state.happyHour && <Text style={s.live2x}>2X</Text>}
+        {/* ── PASAPORTE BANNER ── */}
+        <View style={s.sectionPad}>
+          <LinearGradient colors={['#2E5016', '#1C3A0D']} style={s.pasaporteBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.pasaporteBannerLabel}>PASAPORTE CAFETERO</Text>
+              <Text style={s.pasaporteBannerSub}>Tu identidad en la feria</Text>
+              <TouchableOpacity style={s.pasaporteBtn}>
+                <Text style={s.pasaporteBtnTxt}>VER MI PASAPORTE</Text>
+              </TouchableOpacity>
             </View>
-          </View>
-          <View style={[s.liveCard, { marginTop: 8 }]}>
-            <View style={s.liveRow}>
-              <Text style={{ fontSize: 24 }}>🏪</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={s.liveTitle}>Stand Destacado</Text>
-                <Text style={s.liveTitle}>Café Planadas Premium</Text>
-                <Text style={s.liveSub}>Descuento especial hoy</Text>
-              </View>
-            </View>
-          </View>
+            <Text style={{ fontSize: 58 }}>🪪</Text>
+          </LinearGradient>
         </View>
 
-        {/* PREMIOS BANNER */}
-        <View style={s.premiosBanner}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.premiosTitle}>¡Colecciona sellos,{'\n'}suma puntos y gana{'\n'}premios increíbles!</Text>
-            <TouchableOpacity style={s.premiosBtn}>
-              <Text style={s.premiosBtnText}>Ver premios</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={s.premiosEmoji}>🎁</Text>
-        </View>
-
-        {/* CATEGORIAS */}
+        {/* ── RESULTADOS EN VIVO ── */}
         <View style={s.section}>
           <View style={s.sectionRow}>
-            <Text style={s.sectionTitle}>CATEGORÍAS</Text>
-            <TouchableOpacity>
-              <Text style={s.verTodas}>Ver todas</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <LiveDot />
+              <Text style={s.sectionTitle}>RESULTADOS EN VIVO</Text>
+            </View>
+            <Text style={s.sectionSub}>Actualizado ahora</Text>
           </View>
-          <View style={s.catRow}>
-            {CATEGORIAS.map((c, i) => (
-              <TouchableOpacity key={i} style={s.catItem}>
-                <View style={s.catIconBox}>
-                  <Text style={s.catIcon}>{c.icon}</Text>
-                </View>
-                <Text style={s.catLabel}>{c.label}</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={s.statsRow}>
+            <StatPill icon="👥" value={FERIA_STATS.visitantesHoy.toLocaleString()} label="VISITANTES" accent={C.goldLight} />
+            <StatPill icon="🏪" value={`${FERIA_STATS.standsActivos}/8`} label="STANDS ACTIVOS" accent={C.greenLight} />
+          </View>
+          <View style={[s.statsRow, { marginTop: 8 }]}>
+            <StatPill icon="⭐" value={`${(FERIA_STATS.puntosDistribuidos / 1000).toFixed(0)}K`} label="PUNTOS DIST." accent={C.gold} />
+            <StatPill icon="🎁" value={String(FERIA_STATS.premiosEntregados)} label="PREMIOS ENTREGADOS" accent="#E67E22" />
           </View>
         </View>
 
-        {/* MUNICIPIOS */}
+        {/* ── STANDS MÁS VISITADOS ── */}
+        <View style={s.card}>
+          <View style={s.sectionRow}>
+            <Text style={s.sectionTitle}>RANKING DE STANDS</Text>
+            <Text style={s.sectionSub}>Top 5 hoy</Text>
+          </View>
+          <HorizontalBarChart
+            data={STANDS_RANKING.map(d => ({ ...d, color: d.color }))}
+            unit=" vis."
+          />
+          <View style={s.cardFooter}>
+            <Text style={s.cardFooterTxt}>Total visitas: {STANDS_RANKING.reduce((s, d) => s + d.value, 0).toLocaleString()}</Text>
+          </View>
+        </View>
+
+        {/* ── ACTIVIDAD POR HORA ── */}
+        <View style={s.card}>
+          <View style={s.sectionRow}>
+            <Text style={s.sectionTitle}>AFLUENCIA POR HORA</Text>
+            <Text style={s.sectionSub}>Visitantes</Text>
+          </View>
+          <VerticalBarChart data={HOURLY_DATA} height={100} />
+          <View style={s.cardFooter}>
+            <View style={[s.legendDot, { backgroundColor: C.goldLight }]} />
+            <Text style={s.cardFooterTxt}>Hora pico — máxima actividad</Text>
+          </View>
+        </View>
+
+        {/* ── HAPPY HOUR ── */}
+        {state.happyHour ? (
+          <View style={s.sectionPad}>
+            <LinearGradient colors={[C.green, '#152808']} style={s.happyCard}>
+              <View style={s.happyLeft}>
+                <View style={s.happyBadge}>
+                  <LiveDot />
+                  <Text style={s.happyBadgeTxt}>HAPPY HOUR ACTIVO</Text>
+                </View>
+                <Text style={s.happyTitle}>Puntos x2</Text>
+                <Text style={s.happySub}>Hasta las 5:00 p.m. · Todos los stands</Text>
+              </View>
+              <Text style={s.happy2x}>2X</Text>
+            </LinearGradient>
+          </View>
+        ) : (
+          <View style={s.sectionPad}>
+            <View style={[s.happyCard, { backgroundColor: C.card, borderColor: C.border }]}>
+              <View style={s.happyLeft}>
+                <Text style={s.happyBadgeTxt2}>PRÓXIMO HAPPY HOUR</Text>
+                <Text style={s.happyTitle2}>Doble puntos</Text>
+                <Text style={s.happySub}>Hoy a las 4:00 p.m.</Text>
+              </View>
+              <Text style={{ fontSize: 40 }}>⏱️</Text>
+            </View>
+          </View>
+        )}
+
+        {/* ── MUNICIPIOS ── */}
         <View style={s.section}>
           <View style={s.sectionRow}>
-            <Text style={s.sectionTitle}>LISTA DE MUNICIPIOS</Text>
-            <TouchableOpacity>
-              <Text style={s.verTodas}>Ver todas</Text>
-            </TouchableOpacity>
+            <Text style={s.sectionTitle}>MUNICIPIOS CAFETEROS</Text>
+            <Text style={s.sectionSub}>{sellos}/{MUNICIPIOS.length} visitados</Text>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {MUNICIPIOS.map((m, i) => (
-              <TouchableOpacity key={m.id} style={s.munCard}>
-                <View style={[s.munIconBox, { backgroundColor: m.color + '33' }]}>
-                  <Text style={s.munEmoji}>{m.emoji}</Text>
-                </View>
-                <Text style={s.munNombre}>{m.nombre}</Text>
-                <Text style={s.munSub}>Tolima</Text>
-                <View style={s.munRating}>
-                  <Text style={s.munStar}>⭐</Text>
-                  <Text style={s.munRatingText}>4.{7 + (i % 3)}</Text>
-                </View>
-              </TouchableOpacity>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+            {MUNICIPIOS.map(m => (
+              <MunicipioCard key={m.id} m={m} visitado={(usuario?.sellos ?? []).includes(m.nombre)} />
             ))}
           </ScrollView>
         </View>
 
-        {/* AGENDA */}
+        {/* ── AGENDA ── */}
         <View style={s.section}>
           <View style={s.sectionRow}>
             <Text style={s.sectionTitle}>AGENDA DE HOY</Text>
-            <TouchableOpacity>
-              <Text style={s.verTodas}>Ver agenda completa</Text>
-            </TouchableOpacity>
           </View>
           {AGENDA.map((a, i) => (
-            <View key={i} style={s.agendaItem}>
-              <Text style={s.agendaIcon}>{a.icon}</Text>
+            <View key={i} style={[s.agendaItem, a.activo && s.agendaItemActive]}>
+              {a.activo && <LiveDot />}
+              <View style={[s.agendaIconBox, { backgroundColor: a.activo ? C.gold + '30' : C.card2 }]}>
+                <Text style={{ fontSize: 20 }}>{a.icon}</Text>
+              </View>
               <View style={{ flex: 1 }}>
-                <Text style={s.agendaTitulo}>{a.titulo}</Text>
+                <Text style={[s.agendaTitulo, a.activo && { color: C.goldLight }]}>{a.titulo}</Text>
                 <Text style={s.agendaHora}>{a.hora}</Text>
                 <Text style={s.agendaLugar}>{a.lugar}</Text>
               </View>
+              {a.activo && (
+                <View style={s.agendaActivoBadge}>
+                  <Text style={s.agendaActivoTxt}>EN VIVO</Text>
+                </View>
+              )}
             </View>
           ))}
         </View>
 
-        {/* PROGRESO SELLOS */}
-        <View style={s.section}>
-          <View style={s.progresoCard}>
-            <Text style={s.progresoLabel}>TU PROGRESO · Completa tu colección</Text>
-            <View style={s.progresoBar}>
-              <View style={[s.progresoFill, { width: `${(sellos / MUNICIPIOS.length) * 100}%` }]} />
+        {/* ── PREMIOS BANNER ── */}
+        <View style={s.sectionPad}>
+          <LinearGradient colors={['#3D2400', '#1E1000']} style={s.premiosBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.premiosTitle}>¡Acumula sellos{'\n'}y gana premios!</Text>
+              <TouchableOpacity style={s.premiosBtn}>
+                <Text style={s.premiosBtnTxt}>Ver premios →</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={s.progresoText}>{sellos} / {MUNICIPIOS.length} sellos obtenidos</Text>
-          </View>
+            <Text style={{ fontSize: 64 }}>🎁</Text>
+          </LinearGradient>
         </View>
 
-        <View style={{ height: 20 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* BOTTOM NAV */}
-      <View style={s.bottomNav}>
-        {[
-          { icon: '🏠', label: 'INICIO', active: true },
-          { icon: '🗺️', label: 'MAPA', active: false },
-          { icon: '📷', label: '', qr: true, active: false },
-          { icon: '📊', label: 'RANKING', active: false },
-          { icon: '👤', label: 'PERFIL', active: false },
-        ].map((n, i) => (
-          <TouchableOpacity key={i} style={s.navItem}>
-            {n.qr ? (
-              <View style={s.navQR}>
-                <Text style={{ fontSize: 22 }}>📷</Text>
-              </View>
-            ) : (
-              <>
-                <Text style={s.navIcon}>{n.icon}</Text>
-                <Text style={[s.navLabel, n.active && s.navLabelActive]}>{n.label}</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        ))}
+      {/* ── BOTTOM NAV ── */}
+      <View style={s.navShell}>
+        <LinearGradient colors={['#1A0F00CC', '#1A0F00FF']} style={s.nav}>
+          {[
+            { icon: '🏠', label: 'INICIO', active: true },
+            { icon: '🗺️', label: 'MAPA', active: false },
+            { icon: '📷', label: '', qr: true, active: false },
+            { icon: '📊', label: 'RANKING', active: false },
+            { icon: '👤', label: 'PERFIL', active: false },
+          ].map((n, i) => (
+            <TouchableOpacity key={i} style={s.navItem} activeOpacity={0.7}>
+              {n.qr ? (
+                <LinearGradient colors={[C.goldLight, C.gold]} style={s.navQR}>
+                  <Text style={{ fontSize: 22 }}>📷</Text>
+                </LinearGradient>
+              ) : (
+                <>
+                  <Text style={[s.navIcon, n.active && s.navIconActive]}>{n.icon}</Text>
+                  <Text style={[s.navLabel, n.active && s.navLabelActive]}>{n.label}</Text>
+                  {n.active && <View style={s.navDot} />}
+                </>
+              )}
+            </TouchableOpacity>
+          ))}
+        </LinearGradient>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
+// ── Styles ────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.bg },
-  scroll: { flex: 1, backgroundColor: C.bg },
-  header: { backgroundColor: C.card, padding: 20, paddingBottom: 24 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandIcon: { fontSize: 28 },
-  brand1: { fontSize: 16, fontWeight: '900', color: C.gold, letterSpacing: 3 },
-  brand2: { fontSize: 12, fontWeight: '700', color: C.goldLight, letterSpacing: 2 },
-  headerSub: { fontSize: 10, color: C.muted, marginTop: 4, lineHeight: 14 },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bellWrap: { position: 'relative' },
-  bellIcon: { fontSize: 22 },
-  badge: { position: 'absolute', top: -4, right: -4, backgroundColor: '#E53935', borderRadius: 8, minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 9, color: C.white, fontWeight: '700' },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.goldLight },
-  avatarText: { fontSize: 16, fontWeight: '800', color: C.bg },
-  saludo: { fontSize: 22, fontWeight: '800', color: C.text, marginBottom: 2 },
-  saludoSub: { fontSize: 12, color: C.muted, marginBottom: 16 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  statBox: { width: (width - 40 - 8) / 2, backgroundColor: C.card2, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: C.gold + '40' },
-  statIcon: { fontSize: 20, marginBottom: 4 },
-  statVal: { fontSize: 18, fontWeight: '800', color: C.text },
-  statKey: { fontSize: 9, color: C.gold, fontWeight: '700', letterSpacing: 0.5, marginTop: 2 },
-  statSub: { fontSize: 10, color: C.muted, marginTop: 1 },
-  pasaporteBanner: { margin: 16, backgroundColor: C.green, borderRadius: 16, padding: 20, flexDirection: 'row', alignItems: 'center', borderWidth: 0.5, borderColor: C.goldLight + '60' },
-  pasaporteLeft: { flex: 1 },
-  pasaporteTitleSm: { fontSize: 14, fontWeight: '900', color: C.goldLight, letterSpacing: 1 },
-  pasaporteSub: { fontSize: 10, color: C.text + 'CC', marginBottom: 12 },
-  pasaporteBtn: { backgroundColor: C.gold + '33', borderWidth: 1, borderColor: C.gold, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'flex-start' },
-  pasaporteBtnText: { fontSize: 11, fontWeight: '700', color: C.goldLight },
-  pasaporteEmoji: { fontSize: 52 },
-  section: { paddingHorizontal: 16, marginBottom: 20 },
+  root:       { flex: 1, backgroundColor: C.bg },
+  scroll:     { flex: 1, backgroundColor: C.bg },
+
+  // Header
+  headerShell:{ zIndex: 10 },
+  header:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingTop: Platform.OS === 'ios' ? 54 : 36, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.borderBright },
+  brandWrap:  { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandIconRing: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.green + '50', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.greenLight + '60' },
+  brand1:     { fontSize: 15, fontWeight: '900', color: C.gold, letterSpacing: 3 },
+  brand2:     { fontSize: 9, color: C.muted, letterSpacing: 1.5, marginTop: 1 },
+  headerRight:{ flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bellBtn:    { position: 'relative', padding: 2 },
+  bellBadge:  { position: 'absolute', top: -3, right: -3, backgroundColor: C.red, borderRadius: 7, width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
+  bellBadgeTxt:{ fontSize: 8, color: '#fff', fontWeight: '900' },
+  avatar:     { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.goldLight },
+  avatarTxt:  { fontSize: 15, fontWeight: '900', color: C.bg },
+
+  // Hero
+  hero:       { marginHorizontal: 0 },
+  heroGrad:   { paddingHorizontal: 20, paddingBottom: 28, paddingTop: 20, overflow: 'hidden' },
+  orbWrap:    { position: 'absolute', top: -60, right: -60 },
+  heroContent:{ zIndex: 1 },
+  levelChip:  { alignSelf: 'flex-start', backgroundColor: C.gold + '22', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5, borderWidth: 1, borderColor: C.gold + '50', marginBottom: 8 },
+  levelChipTxt:{ fontSize: 10, fontWeight: '900', color: C.goldLight, letterSpacing: 2 },
+  heroGreeting:{ fontSize: 28, fontWeight: '300', color: C.text, lineHeight: 32 },
+  heroName:   { fontSize: 38, fontWeight: '900', color: C.goldLight, lineHeight: 40, marginTop: -4 },
+  heroSub:    { fontSize: 12, color: C.muted, marginTop: 4, marginBottom: 20 },
+  heroStats:  { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  heroStatsList:{ flex: 1, gap: 8 },
+  heroStatItem: { alignItems: 'flex-start' },
+  heroStatVal:{ fontSize: 22, fontWeight: '900', color: C.text, letterSpacing: -0.5 },
+  heroStatKey:{ fontSize: 9, color: C.muted, fontWeight: '800', letterSpacing: 1.5 },
+  statDivider:{ height: 1, backgroundColor: C.border, width: '80%' },
+
+  // Sections
+  section:    { paddingHorizontal: 16, marginBottom: 20 },
+  sectionPad: { paddingHorizontal: 16, marginBottom: 20 },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontSize: 12, fontWeight: '800', color: C.gold, letterSpacing: 1.5, marginBottom: 12 },
-  verTodas: { fontSize: 11, color: C.muted },
-  accesosGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  accesoItem: { width: (width - 32 - 16) / 3, alignItems: 'center', backgroundColor: C.card, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: C.gold + '30' },
-  accesoIconBox: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  accesoIcon: { fontSize: 22 },
-  accesoLabel: { fontSize: 10, color: C.text, textAlign: 'center', fontWeight: '600' },
-  liveCard: { backgroundColor: C.card, borderRadius: 12, padding: 14, borderWidth: 0.5, borderColor: C.gold + '30' },
-  liveCardActive: { borderColor: C.gold, backgroundColor: C.green },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.muted },
-  liveDotActive: { backgroundColor: '#4CAF50' },
-  liveTitle: { fontSize: 13, fontWeight: '700', color: C.text },
-  liveSub: { fontSize: 11, color: C.muted, marginTop: 2 },
-  live2x: { fontSize: 28, fontWeight: '900', color: C.goldLight },
-  premiosBanner: { marginHorizontal: 16, marginBottom: 20, backgroundColor: C.card2, borderRadius: 16, padding: 20, flexDirection: 'row', alignItems: 'center', borderWidth: 0.5, borderColor: C.gold + '40' },
-  premiosTitle: { fontSize: 18, fontWeight: '800', color: C.text, lineHeight: 24, marginBottom: 12 },
-  premiosBtn: { backgroundColor: C.gold + '33', borderWidth: 1, borderColor: C.gold, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'flex-start' },
-  premiosBtnText: { fontSize: 12, fontWeight: '700', color: C.goldLight },
-  premiosEmoji: { fontSize: 64 },
-  catRow: { flexDirection: 'row', gap: 8 },
-  catItem: { flex: 1, alignItems: 'center', backgroundColor: C.card, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: C.gold + '30' },
-  catIconBox: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  catIcon: { fontSize: 22 },
-  catLabel: { fontSize: 9, color: C.text, textAlign: 'center', fontWeight: '600' },
-  munCard: { backgroundColor: C.card, borderRadius: 14, padding: 14, marginRight: 10, width: 130, borderWidth: 0.5, borderColor: C.gold + '30' },
-  munIconBox: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  munEmoji: { fontSize: 26 },
-  munNombre: { fontSize: 12, fontWeight: '700', color: C.text },
-  munSub: { fontSize: 10, color: C.muted },
-  munRating: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 6 },
-  munStar: { fontSize: 11 },
-  munRatingText: { fontSize: 11, color: C.goldLight, fontWeight: '600' },
-  agendaItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: C.card, borderRadius: 12, padding: 14, marginBottom: 8, borderWidth: 0.5, borderColor: C.gold + '30' },
-  agendaIcon: { fontSize: 24 },
-  agendaTitulo: { fontSize: 13, fontWeight: '700', color: C.text },
-  agendaHora: { fontSize: 11, color: C.gold, marginTop: 2 },
-  agendaLugar: { fontSize: 10, color: C.muted, marginTop: 1 },
-  progresoCard: { backgroundColor: C.card, borderRadius: 14, padding: 16, borderWidth: 0.5, borderColor: C.gold + '40' },
-  progresoLabel: { fontSize: 10, color: C.gold, fontWeight: '700', letterSpacing: 0.5, marginBottom: 10 },
-  progresoBar: { height: 8, backgroundColor: C.card2, borderRadius: 4, overflow: 'hidden', marginBottom: 6 },
-  progresoFill: { height: 8, backgroundColor: C.gold, borderRadius: 4 },
-  progresoText: { fontSize: 11, color: C.muted },
-  bottomNav: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 0.5, borderTopColor: C.gold + '40', paddingVertical: 10, paddingHorizontal: 8, paddingBottom: 20 },
-  navItem: { flex: 1, alignItems: 'center', gap: 3 },
-  navIcon: { fontSize: 20 },
-  navLabel: { fontSize: 8, color: C.muted, fontWeight: '600', letterSpacing: 0.5 },
-  navLabelActive: { color: C.gold },
-  navQR: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginTop: -20, borderWidth: 3, borderColor: C.card },
+  sectionTitle:{ fontSize: 11, fontWeight: '900', color: C.gold, letterSpacing: 2.5 },
+  sectionSub: { fontSize: 10, color: C.muted },
+
+  // Card
+  card: { backgroundColor: C.card, borderRadius: 18, padding: 18, marginHorizontal: 16, marginBottom: 20, borderWidth: 1, borderColor: C.border, gap: 12 },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.border },
+  cardFooterTxt: { fontSize: 10, color: C.muted },
+  legendDot:  { width: 8, height: 8, borderRadius: 4, backgroundColor: C.goldLight },
+
+  // Stats row
+  statsRow: { flexDirection: 'row', gap: 10 },
+
+  // Accesos
+  accesosGrid:{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  accesoItem: { width: (SW - 32 - 16) / 3, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
+  accesoGrad: { alignItems: 'center', padding: 14, gap: 6 },
+  accesoIconBox:{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.border },
+  accesoIcon: { fontSize: 20 },
+  accesoLabel:{ fontSize: 10, color: C.text, fontWeight: '600', textAlign: 'center' },
+
+  // Pasaporte banner
+  pasaporteBanner:{ borderRadius: 18, padding: 20, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.greenLight + '40' },
+  pasaporteBannerLabel:{ fontSize: 13, fontWeight: '900', color: C.goldLight, letterSpacing: 1.5, marginBottom: 2 },
+  pasaporteBannerSub:{ fontSize: 11, color: C.text + 'BB', marginBottom: 14 },
+  pasaporteBtn:{ alignSelf: 'flex-start', backgroundColor: C.gold + '25', borderRadius: 20, borderWidth: 1, borderColor: C.gold, paddingHorizontal: 16, paddingVertical: 8 },
+  pasaporteBtnTxt:{ fontSize: 11, fontWeight: '800', color: C.goldLight, letterSpacing: 0.5 },
+
+  // Happy Hour
+  happyCard:  { borderRadius: 18, padding: 20, flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
+  happyLeft:  { flex: 1 },
+  happyBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  happyBadgeTxt:{ fontSize: 10, fontWeight: '800', color: C.goldLight, letterSpacing: 1.5 },
+  happyBadgeTxt2:{ fontSize: 10, fontWeight: '800', color: C.muted, letterSpacing: 1.5, marginBottom: 6 },
+  happyTitle: { fontSize: 26, fontWeight: '900', color: C.goldLight, letterSpacing: -0.5 },
+  happyTitle2:{ fontSize: 22, fontWeight: '800', color: C.text },
+  happySub:   { fontSize: 12, color: C.text + 'BB', marginTop: 2 },
+  happy2x:    { fontSize: 52, fontWeight: '900', color: C.goldLight, opacity: 0.9 },
+
+  // Live dot
+  liveDot:    { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4CAF50', position: 'absolute' },
+  livePulse:  { width: 12, height: 12, borderRadius: 6, backgroundColor: '#4CAF5040', position: 'absolute' },
+
+  // Municipios
+  munCard:    { borderRadius: 16, overflow: 'hidden', width: 120, borderWidth: 1 },
+  munGrad:    { padding: 14, alignItems: 'center', gap: 6, position: 'relative' },
+  munIconBox: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  munEmoji:   { fontSize: 24 },
+  munCheck:   { position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  munNombre:  { fontSize: 12, fontWeight: '700', color: C.text, textAlign: 'center' },
+  munSub:     { fontSize: 9, color: C.muted },
+  munBadge:   { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  munBadgeTxt:{ fontSize: 9, fontWeight: '700' },
+
+  // Agenda
+  agendaItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 8, borderWidth: 1, borderColor: C.border },
+  agendaItemActive:{ borderColor: C.gold + '60', backgroundColor: C.card2 },
+  agendaIconBox:{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  agendaTitulo:{ fontSize: 13, fontWeight: '700', color: C.text },
+  agendaHora: { fontSize: 11, color: C.gold, marginTop: 2, fontWeight: '600' },
+  agendaLugar:{ fontSize: 10, color: C.muted, marginTop: 1 },
+  agendaActivoBadge:{ backgroundColor: C.red + '33', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: C.red + '60' },
+  agendaActivoTxt:{ fontSize: 9, fontWeight: '900', color: '#FF6B6B', letterSpacing: 1 },
+
+  // Premios
+  premiosBanner:{ borderRadius: 18, padding: 22, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.gold + '30' },
+  premiosTitle: { fontSize: 20, fontWeight: '900', color: C.text, lineHeight: 26, marginBottom: 14 },
+  premiosBtn:   { alignSelf: 'flex-start', backgroundColor: C.gold, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10 },
+  premiosBtnTxt:{ fontSize: 13, fontWeight: '800', color: C.bg },
+
+  // Bottom Nav
+  navShell:   { position: 'absolute', bottom: 0, left: 0, right: 0 },
+  nav:        { flexDirection: 'row', paddingTop: 10, paddingBottom: Platform.OS === 'ios' ? 28 : 14, paddingHorizontal: 8, borderTopWidth: 1, borderTopColor: C.borderBright },
+  navItem:    { flex: 1, alignItems: 'center', gap: 3 },
+  navIcon:    { fontSize: 22, opacity: 0.45 },
+  navIconActive:{ opacity: 1 },
+  navLabel:   { fontSize: 8, color: C.muted, fontWeight: '700', letterSpacing: 0.5 },
+  navLabelActive:{ color: C.gold },
+  navDot:     { width: 4, height: 4, borderRadius: 2, backgroundColor: C.gold },
+  navQR:      { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginTop: -22, borderWidth: 2.5, borderColor: C.bg, elevation: 8 },
 });
