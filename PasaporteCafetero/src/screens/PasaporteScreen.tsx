@@ -16,6 +16,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useApp } from '../context/AppContext';
+import { useNav } from '../context/NavContext';
 import { PREMIOS } from '../data/mockData';
 
 // ─── Paleta ────────────────────────────────────────────────────────────────────
@@ -144,6 +145,7 @@ const BarraProgreso: React.FC<{ actual: number; total: number; label: string }> 
 // ─── Pantalla principal ───────────────────────────────────────────────────────
 const PasaporteScreen: React.FC = () => {
   const { state } = useApp();
+  const { goBack, canGoBack } = useNav();
   const { usuario } = state;
   const [tabActiva, setTabActiva] = useState<'qr' | 'sellos' | 'historial'>('qr');
 
@@ -192,9 +194,16 @@ const PasaporteScreen: React.FC = () => {
     <View style={styles.root}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.headerLabel}>MI PASAPORTE</Text>
-          <Text style={styles.headerNombre} numberOfLines={1}>{usuario.nombre}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {canGoBack && (
+            <TouchableOpacity onPress={goBack} style={styles.btnVolver}>
+              <Text style={styles.btnVolverTxt}>‹</Text>
+            </TouchableOpacity>
+          )}
+          <View>
+            <Text style={styles.headerLabel}>MI PASAPORTE</Text>
+            <Text style={styles.headerNombre} numberOfLines={1}>{usuario.nombre}</Text>
+          </View>
         </View>
         <TouchableOpacity style={styles.btnCompartir} onPress={onCompartir}>
           <Svg width={18} height={18} viewBox="0 0 24 24">
@@ -453,7 +462,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: C.border,
   },
   headerLabel:  { color: C.gold, fontSize: 10, letterSpacing: 3, fontWeight: '700' },
-  headerNombre: { color: C.text, fontSize: 18, fontWeight: '700', letterSpacing: 0.5, maxWidth: SW * 0.55 },
+  headerNombre: { color: C.text, fontSize: 18, fontWeight: '700', letterSpacing: 0.5, maxWidth: SW * 0.45 },
+  btnVolver:    { paddingRight: 4, paddingVertical: 4 },
+  btnVolverTxt: { color: C.gold, fontSize: 28, fontWeight: '300', lineHeight: 30 },
   btnCompartir: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: C.card2, borderWidth: 1, borderColor: C.border,

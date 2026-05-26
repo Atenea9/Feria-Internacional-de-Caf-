@@ -208,7 +208,7 @@ const TarjetaPremio: React.FC<{ premio: typeof PREMIOS[0]; puntosUsuario: number
 
 const RankingScreen: React.FC = () => {
   const { state } = useApp();
-  const { navigate } = useNav();
+  const { navigate, goBack, canGoBack } = useNav();
   const { usuario } = state;
   const [tab, setTab] = useState<'ranking' | 'premios'>('ranking');
 
@@ -241,9 +241,16 @@ const RankingScreen: React.FC = () => {
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: Platform.OS === 'ios' ? 56 : (StatusBar.currentHeight ?? 32) + 12 }]}>
-        <View>
-          <Text style={styles.headerLabel}>TABLA DE POSICIONES</Text>
-          <Text style={styles.headerTitulo}>Ranking Cafetero</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {canGoBack && (
+            <TouchableOpacity onPress={goBack} style={styles.btnVolver}>
+              <Text style={styles.btnVolverTxt}>‹</Text>
+            </TouchableOpacity>
+          )}
+          <View>
+            <Text style={styles.headerLabel}>TABLA DE POSICIONES</Text>
+            <Text style={styles.headerTitulo}>Ranking Cafetero</Text>
+          </View>
         </View>
         <View style={styles.headerBadge}>
           <Text style={styles.headerBadgePos}>#{posUsuario}</Text>
@@ -392,7 +399,9 @@ const styles = StyleSheet.create({
 
   header:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.border },
   headerLabel:    { color: C.gold,  fontSize: 10, letterSpacing: 3, fontWeight: '700' },
-  headerTitulo:   { color: C.text,  fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },
+  headerTitulo:   { color: C.text,  fontSize: 20, fontWeight: '800', letterSpacing: 0.5 },
+  btnVolver:      { paddingRight: 4, paddingVertical: 4 },
+  btnVolverTxt:   { color: C.gold, fontSize: 28, fontWeight: '300', lineHeight: 30 },
   headerBadge:    { alignItems: 'center', backgroundColor: C.card2, borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 8 },
   headerBadgePos: { color: C.goldLight, fontSize: 24, fontWeight: '900', lineHeight: 26 },
   headerBadgeLbl: { color: C.muted,     fontSize: 10, letterSpacing: 1 },

@@ -58,7 +58,7 @@ function PinScreen({ onSuccess }: { onSuccess: () => void }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const shakeAnim = useRef(new Animated.Value(0)).current;
-  const { navigate } = useNav();
+  const { goBack } = useNav();
 
   const shake = () => {
     Animated.sequence([
@@ -93,7 +93,7 @@ function PinScreen({ onSuccess }: { onSuccess: () => void }) {
 
   return (
     <View style={styles.pinContainer}>
-      <TouchableOpacity style={styles.pinBackBtn} onPress={() => navigate('home')}>
+      <TouchableOpacity style={styles.pinBackBtn} onPress={goBack}>
         <Text style={styles.pinBackText}>‹ Volver</Text>
       </TouchableOpacity>
       <View style={styles.pinHeader}>
