@@ -1,0 +1,406 @@
+Reemplaza App.tsx completamente con este nuevo HomeScreen de diseño premium oscuro
+inspirado en apps de ferias de café colombianas de alta gama.
+
+Paleta de colores exacta a usar:
+- Fondo principal: #1A0F00
+- Fondo tarjetas: #2C1A00
+- Fondo tarjetas secundarias: #3D2400
+- Dorado principal: #C8860A
+- Dorado claro: #E8A830
+- Verde musgo: #2E5016
+- Verde claro: #4A7A25
+- Texto blanco: #F5EDD8
+- Texto muted: #A89070
+
+Crea /src/screens/HomeScreen.tsx con este contenido:
+
+------------------------------------------------------------
+import React from 'react';
+import {
+  StyleSheet, Text, View, ScrollView,
+  TouchableOpacity, SafeAreaView, Dimensions, StatusBar
+} from 'react-native';
+import { useApp } from '../context/AppContext';
+import { MUNICIPIOS, PREMIOS } from '../data/mockData';
+
+const { width } = Dimensions.get('window');
+const C = {
+  bg: '#1A0F00', card: '#2C1A00', card2: '#3D2400',
+  gold: '#C8860A', goldLight: '#E8A830',
+  green: '#2E5016', greenLight: '#4A7A25',
+  text: '#F5EDD8', muted: '#A89070', white: '#FFFFFF',
+};
+
+const AGENDA = [
+  { icon: '☕', titulo: 'Cata de Café Especial', hora: '11:00 a.m. - 12:30 p.m.', lugar: 'Salón de Cataciones' },
+  { icon: '🎤', titulo: 'Charla: Innovación en Café', hora: '2:00 p.m. - 3:30 p.m.', lugar: 'Auditorio Principal' },
+  { icon: '🎵', titulo: 'Show Musical en Vivo', hora: '6:00 p.m. - 8:00 p.m.', lugar: 'Plazoleta Principal' },
+];
+
+const CATEGORIAS = [
+  { icon: '☕', label: 'Café de Origen' },
+  { icon: '🎨', label: 'Artesanías' },
+  { icon: '🍽️', label: 'Gastronomía' },
+  { icon: '🌿', label: 'Agroturismo' },
+];
+
+const ACCESOS = [
+  { icon: '📷', label: 'Escanear QR' },
+  { icon: '🗺️', label: 'Mapa de la Feria' },
+  { icon: '🏪', label: 'Stands' },
+  { icon: '🏆', label: 'Ranking' },
+  { icon: '🏅', label: 'Mis Sellos' },
+  { icon: '🛒', label: 'Mis Compras' },
+];
+
+export default function HomeScreen() {
+  const { state } = useApp();
+  const usuario = state.usuario;
+  const puntos = usuario?.puntos ?? 0;
+  const sellos = usuario?.sellos?.length ?? 0;
+  const nombre = usuario?.nombre ?? 'Cafetero';
+  const nivel = usuario?.nivel ?? 'Visitante';
+
+  const getNivelNum = () => {
+    if (puntos >= 500) return 4;
+    if (puntos >= 250) return 3;
+    if (puntos >= 100) return 2;
+    return 1;
+  };
+
+  const totalCompras = state.transacciones.reduce((s, t) => s + (t.monto ?? 0), 0);
+
+  return (
+    
+      
+      
+
+        {/* HEADER */}
+        
+          
+            
+              
+                🌿
+                
+                  PASAPORTE
+                  CAFETERO
+                
+              
+              Feria Internacional del Café{'\n'}Chaparral, Tolima 2026
+            
+            
+              
+                🔔
+                {state.notificaciones.filter(n => !n.leida).length > 0 && (
+                  
+                    {state.notificaciones.filter(n => !n.leida).length}
+                  
+                )}
+              
+              
+                {nombre.charAt(0).toUpperCase()}
+              
+            
+          
+
+          {/* SALUDO */}
+          ¡Hola, {nombre.split(' ')[0]}!
+          Tu viaje cafetero apenas comienza
+
+          {/* STATS GRID */}
+          
+            
+              ⭐
+              {puntos.toLocaleString()}
+              PUNTOS TOTALES
+              puntos
+            
+            
+              📍
+              {sellos} / {MUNICIPIOS.length}
+              MUNICIPIOS VISITADOS
+              sellos obtenidos
+            
+            
+              🛒
+              ${totalCompras.toLocaleString()}
+              COMPRAS TOTALES
+              COP
+            
+            
+              🏅
+              {nivel}
+              TU NIVEL ACTUAL
+              Nivel {getNivelNum()}
+            
+          
+        
+
+        {/* PASAPORTE BANNER */}
+        
+          
+            PASAPORTE CAFETERO
+            TU IDENTIDAD CAFETERA
+            
+              VER MI PASAPORTE
+            
+          
+          🪪
+        
+
+        {/* ACCESOS RÁPIDOS */}
+        
+          ACCESOS RÁPIDOS
+          
+            {ACCESOS.map((a, i) => (
+              
+                
+                  {a.icon}
+                
+                {a.label}
+              
+            ))}
+          
+        
+
+        {/* HAPPY HOUR / ACTIVIDAD EN VIVO */}
+        
+          ACTIVIDAD EN VIVO
+          
+            
+              
+              
+                
+                  {state.happyHour ? 'Happy Hour Activo' : 'Happy Hour Inactivo'}
+                
+                
+                  {state.happyHour ? 'Doble de puntos hasta las 5:00 p.m.' : 'Próximamente puntos dobles'}
+                
+              
+              {state.happyHour && 2X}
+            
+          
+          
+            
+              🏪
+              
+                Stand Destacado
+                Café Planadas Premium
+                Descuento especial hoy
+              
+            
+          
+        
+
+        {/* PREMIOS BANNER */}
+        
+          
+            ¡Colecciona sellos,{'\n'}suma puntos y gana{'\n'}premios increíbles!
+            
+              Ver premios
+            
+          
+          🎁
+        
+
+        {/* CATEGORIAS */}
+        
+          
+            CATEGORÍAS
+            Ver todas
+          
+          
+            {CATEGORIAS.map((c, i) => (
+              
+                
+                  {c.icon}
+                
+                {c.label}
+              
+            ))}
+          
+        
+
+        {/* MUNICIPIOS */}
+        
+          
+            LISTA DE MUNICIPIOS
+            Ver todas
+          
+          
+            {MUNICIPIOS.map((m, i) => (
+              
+                
+                  {m.emoji}
+                
+                {m.nombre}
+                Tolima
+                
+                  ⭐
+                  4.{7 + (i % 3)}
+                
+              
+            ))}
+          
+        
+
+        {/* AGENDA */}
+        
+          
+            AGENDA DE HOY
+            Ver agenda completa
+          
+          {AGENDA.map((a, i) => (
+            
+              {a.icon}
+              
+                {a.titulo}
+                {a.hora}
+                {a.lugar}
+              
+            
+          ))}
+        
+
+        {/* PROGRESO SELLOS */}
+        
+          
+            TU PROGRESO · Completa tu colección
+            
+              
+            
+            {sellos} / {MUNICIPIOS.length} sellos obtenidos
+          
+        
+
+        
+      
+
+      {/* BOTTOM NAV */}
+      
+        {[
+          { icon: '🏠', label: 'INICIO', active: true },
+          { icon: '🗺️', label: 'MAPA' },
+          { icon: '📷', label: '', qr: true },
+          { icon: '📊', label: 'RANKING' },
+          { icon: '👤', label: 'PERFIL' },
+        ].map((n, i) => (
+          
+            {n.qr ? (
+              
+                📷
+              
+            ) : (
+              <>
+                {n.icon}
+                {n.label}
+              
+            )}
+          
+        ))}
+      
+    
+  );
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  scroll: { flex: 1, backgroundColor: C.bg },
+  header: { backgroundColor: C.card, padding: 20, paddingBottom: 24 },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandIcon: { fontSize: 28 },
+  brand1: { fontSize: 16, fontWeight: '900', color: C.gold, letterSpacing: 3 },
+  brand2: { fontSize: 12, fontWeight: '700', color: C.goldLight, letterSpacing: 2 },
+  headerSub: { fontSize: 10, color: C.muted, marginTop: 4, lineHeight: 14 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bellWrap: { position: 'relative' },
+  bellIcon: { fontSize: 22 },
+  badge: { position: 'absolute', top: -4, right: -4, backgroundColor: '#E53935', borderRadius: 8, minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontSize: 9, color: C.white, fontWeight: '700' },
+  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.goldLight },
+  avatarText: { fontSize: 16, fontWeight: '800', color: C.bg },
+  saludo: { fontSize: 22, fontWeight: '800', color: C.text, marginBottom: 2 },
+  saludoSub: { fontSize: 12, color: C.muted, marginBottom: 16 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statBox: { width: (width - 40 - 8) / 2, backgroundColor: C.card2, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: C.gold + '40' },
+  statIcon: { fontSize: 20, marginBottom: 4 },
+  statVal: { fontSize: 18, fontWeight: '800', color: C.text },
+  statKey: { fontSize: 9, color: C.gold, fontWeight: '700', letterSpacing: 0.5, marginTop: 2 },
+  statSub: { fontSize: 10, color: C.muted, marginTop: 1 },
+  pasaporteBanner: { margin: 16, backgroundColor: C.green, borderRadius: 16, padding: 20, flexDirection: 'row', alignItems: 'center', borderWidth: 0.5, borderColor: C.goldLight + '60' },
+  pasaporteLeft: { flex: 1 },
+  pasaporteTitleSm: { fontSize: 14, fontWeight: '900', color: C.goldLight, letterSpacing: 1 },
+  pasaporteSub: { fontSize: 10, color: C.text + 'CC', marginBottom: 12 },
+  pasaporteBtn: { backgroundColor: C.gold + '33', borderWidth: 1, borderColor: C.gold, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'flex-start' },
+  pasaporteBtnText: { fontSize: 11, fontWeight: '700', color: C.goldLight },
+  pasaporteEmoji: { fontSize: 52 },
+  section: { paddingHorizontal: 16, marginBottom: 20 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sectionTitle: { fontSize: 12, fontWeight: '800', color: C.gold, letterSpacing: 1.5 },
+  verTodas: { fontSize: 11, color: C.muted },
+  accesosGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  accesoItem: { width: (width - 32 - 16) / 3, alignItems: 'center', backgroundColor: C.card, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: C.gold + '30' },
+  accesoIconBox: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  accesoIcon: { fontSize: 22 },
+  accesoLabel: { fontSize: 10, color: C.text, textAlign: 'center', fontWeight: '600' },
+  liveCard: { backgroundColor: C.card, borderRadius: 12, padding: 14, borderWidth: 0.5, borderColor: C.gold + '30' },
+  liveCardActive: { borderColor: C.gold, backgroundColor: C.green },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.muted },
+  liveDotActive: { backgroundColor: '#4CAF50' },
+  liveTitle: { fontSize: 13, fontWeight: '700', color: C.text },
+  liveSub: { fontSize: 11, color: C.muted, marginTop: 2 },
+  live2x: { fontSize: 28, fontWeight: '900', color: C.goldLight },
+  premiosBanner: { marginHorizontal: 16, marginBottom: 20, backgroundColor: C.card2, borderRadius: 16, padding: 20, flexDirection: 'row', alignItems: 'center', borderWidth: 0.5, borderColor: C.gold + '40' },
+  premiosTitle: { fontSize: 18, fontWeight: '800', color: C.text, lineHeight: 24, marginBottom: 12 },
+  premiosBtn: { backgroundColor: C.gold + '33', borderWidth: 1, borderColor: C.gold, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'flex-start' },
+  premiosBtnText: { fontSize: 12, fontWeight: '700', color: C.goldLight },
+  premiosEmoji: { fontSize: 64 },
+  catRow: { flexDirection: 'row', gap: 8 },
+  catItem: { flex: 1, alignItems: 'center', backgroundColor: C.card, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: C.gold + '30' },
+  catIconBox: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  catIcon: { fontSize: 22 },
+  catLabel: { fontSize: 9, color: C.text, textAlign: 'center', fontWeight: '600' },
+  munCard: { backgroundColor: C.card, borderRadius: 14, padding: 14, marginRight: 10, width: 130, borderWidth: 0.5, borderColor: C.gold + '30' },
+  munIconBox: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  munEmoji: { fontSize: 26 },
+  munNombre: { fontSize: 12, fontWeight: '700', color: C.text },
+  munSub: { fontSize: 10, color: C.muted },
+  munRating: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 6 },
+  munStar: { fontSize: 11 },
+  munRatingText: { fontSize: 11, color: C.goldLight, fontWeight: '600' },
+  agendaItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: C.card, borderRadius: 12, padding: 14, marginBottom: 8, borderWidth: 0.5, borderColor: C.gold + '30' },
+  agendaIcon: { fontSize: 24 },
+  agendaTitulo: { fontSize: 13, fontWeight: '700', color: C.text },
+  agendaHora: { fontSize: 11, color: C.gold, marginTop: 2 },
+  agendaLugar: { fontSize: 10, color: C.muted, marginTop: 1 },
+  progresoCard: { backgroundColor: C.card, borderRadius: 14, padding: 16, borderWidth: 0.5, borderColor: C.gold + '40' },
+  progresoLabel: { fontSize: 10, color: C.gold, fontWeight: '700', letterSpacing: 0.5, marginBottom: 10 },
+  progresoBar: { height: 8, backgroundColor: C.card2, borderRadius: 4, overflow: 'hidden', marginBottom: 6 },
+  progresoFill: { height: 8, backgroundColor: C.gold, borderRadius: 4 },
+  progresoText: { fontSize: 11, color: C.muted },
+  bottomNav: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 0.5, borderTopColor: C.gold + '40', paddingVertical: 10, paddingHorizontal: 8, paddingBottom: 20 },
+  navItem: { flex: 1, alignItems: 'center', gap: 3 },
+  navIcon: { fontSize: 20 },
+  navLabel: { fontSize: 8, color: C.muted, fontWeight: '600', letterSpacing: 0.5 },
+  navActive: { tintColor: C.gold },
+  navLabelActive: { color: C.gold },
+  navQR: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginTop: -20, borderWidth: 3, borderColor: C.card },
+});
+------------------------------------------------------------
+
+Luego actualiza App.tsx para importar y usar HomeScreen:
+
+import { AppProvider } from './src/context/AppContext';
+import HomeScreen from './src/screens/HomeScreen';
+
+export default function App() {
+  return (
+    
+      
+    
+  );
+}
+
+Confirma que la app renderiza el nuevo HomeScreen sin errores.
