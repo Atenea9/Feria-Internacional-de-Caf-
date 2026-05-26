@@ -1,0 +1,307 @@
+Crea el archivo /src/screens/RegistroScreen.tsx con el siguiente contenido exacto.
+Usa la misma paleta oscura del HomeScreen: bg #1A0F00, cards #2C1A00, dorado #C8860A.
+NO modifiques HomeScreen.tsx ni AppContext.tsx.
+
+------------------------------------------------------------
+import React, { useState } from 'react';
+import {
+  StyleSheet, Text, View, ScrollView, TextInput,
+  TouchableOpacity, SafeAreaView, StatusBar,
+  Alert, KeyboardAvoidingView, Platform, Dimensions
+} from 'react-native';
+import { useApp } from '../context/AppContext';
+import { MUNICIPIOS } from '../data/mockData';
+
+const { width } = Dimensions.get('window');
+const C = {
+  bg: '#1A0F00', card: '#2C1A00', card2: '#3D2400',
+  gold: '#C8860A', goldLight: '#E8A830',
+  green: '#2E5016', text: '#F5EDD8', muted: '#A89070',
+};
+
+const MUNICIPIOS_TOLIMA = MUNICIPIOS.map(m => m.nombre);
+
+export default function RegistroScreen({ onRegistrado }: { onRegistrado: () => void }) {
+  const { dispatch } = useApp();
+  const [cedula, setCedula] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [municipio, setMunicipio] = useState('');
+  const [showMunicipios, setShowMunicipios] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const simularEscaneo = () => {
+    setCedula('1107' + Math.floor(Math.random() * 900000 + 100000));
+    setNombre('Carlos Andrés Rojas');
+    setWhatsapp('3156789012');
+    setMunicipio('Chaparral');
+  };
+
+  const registrar = () => {
+    if (!cedula || !nombre || !whatsapp || !municipio) {
+      Alert.alert('Campos incompletos', 'Por favor completa todos los campos para crear tu pasaporte.');
+      return;
+    }
+    if (whatsapp.length < 10) {
+      Alert.alert('WhatsApp inválido', 'Ingresa un número de WhatsApp válido de 10 dígitos.');
+      return;
+    }
+    setLoading(true);
+    setTimeout(() => {
+      const usuario = {
+        cedula,
+        nombre,
+        whatsapp,
+        municipio,
+        departamento: 'Tolima',
+        puntos: 0,
+        nivel: 'Visitante',
+        sellos: [],
+        creadoEn: Date.now(),
+      };
+      dispatch({ type: 'SET_USUARIO', payload: usuario });
+      dispatch({
+        type: 'AGREGAR_NOTIF',
+        payload: {
+          id: Date.now().toString(),
+          mensaje: `¡Bienvenido ${nombre.split(' ')[0]}! Tu pasaporte cafetero está listo. Visita los stands y colecciona sellos.`,
+          fecha: new Date().toISOString(),
+          leida: false,
+        }
+      });
+      setLoading(false);
+      onRegistrado();
+    }, 1200);
+  };
+
+  return (
+    
+      
+      
+        
+
+          {/* HEADER */}
+          
+            🌿
+            
+              PASAPORTE CAFETERO
+              Feria Internacional del Café · Tolima 2026
+            
+          
+
+          {/* HERO */}
+          
+            🪪
+            CREA TU PASAPORTE{'\n'}CAFETERO
+            Regístrate en menos de 60 segundos y empieza a coleccionar sellos, sumar puntos y ganar premios.
+          
+
+          {/* PASOS */}
+          
+            {['Cédula', 'WhatsApp', 'Municipio', '¡Listo!'].map((p, i) => (
+              
+                
+                  {i + 1}
+                
+                {p}
+              
+            ))}
+          
+
+          {/* FORMULARIO */}
+          
+
+            {/* SIMULAR ESCANEO */}
+            
+              📷
+              
+                SIMULAR ESCANEO DE CÉDULA
+                Auto-rellena los datos para el demo
+              
+            
+
+            — o ingresa los datos manualmente —
+
+            {/* CÉDULA */}
+            
+              NÚMERO DE CÉDULA
+              
+            
+
+            {/* NOMBRE */}
+            
+              NOMBRE COMPLETO
+              
+            
+
+            {/* WHATSAPP */}
+            
+              NÚMERO DE WHATSAPP
+              
+                
+                  🇨🇴 +57
+                
+                
+              
+              Recibirás notificaciones y soporte por WhatsApp
+            
+
+            {/* MUNICIPIO */}
+            
+              MUNICIPIO DE RESIDENCIA
+               setShowMunicipios(!showMunicipios)}
+                activeOpacity={0.8}
+              >
+                
+                  {municipio || 'Selecciona tu municipio del Tolima'}
+                
+                {showMunicipios ? '▲' : '▼'}
+              
+              {showMunicipios && (
+                
+                  {MUNICIPIOS_TOLIMA.map((m, i) => (
+                     { setMunicipio(m); setShowMunicipios(false); }}
+                    >
+                      {MUNICIPIOS[i].emoji}
+                      {m}
+                      {municipio === m && ✓}
+                    
+                  ))}
+                
+              )}
+            
+
+            {/* DEPARTAMENTO FIJO */}
+            
+              DEPARTAMENTO
+              
+                📍 Tolima, Colombia
+              
+            
+
+            {/* PREVIEW PASAPORTE */}
+            {nombre.length > 0 && (
+              
+                VISTA PREVIA DE TU PASAPORTE
+                
+                  
+                    {nombre.charAt(0).toUpperCase()}
+                  
+                  
+                    {nombre}
+                    {municipio || '—'} · Tolima
+                    
+                      ⭐ Visitante · 0 puntos
+                    
+                  
+                  🪪
+                
+              
+            )}
+
+            {/* BOTÓN CREAR */}
+            
+              
+                {loading ? 'CREANDO TU PASAPORTE...' : '🎉 CREAR MI PASAPORTE CAFETERO'}
+              
+            
+
+            
+              Al registrarte aceptas que tus datos sean usados para mejorar tu experiencia en la Feria Internacional de Café del Tolima.
+            
+          
+
+          
+        
+      
+    
+  );
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  scroll: { flex: 1, backgroundColor: C.bg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 20, backgroundColor: C.card },
+  headerIcon: { fontSize: 28 },
+  brand1: { fontSize: 13, fontWeight: '900', color: C.gold, letterSpacing: 2 },
+  brand2: { fontSize: 10, color: C.muted, marginTop: 2 },
+  hero: { backgroundColor: C.card, paddingHorizontal: 20, paddingBottom: 28, alignItems: 'center' },
+  heroEmoji: { fontSize: 56, marginBottom: 12 },
+  heroTitle: { fontSize: 24, fontWeight: '900', color: C.text, textAlign: 'center', letterSpacing: 1, marginBottom: 10 },
+  heroSub: { fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 20 },
+  pasosRow: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: C.card2, paddingVertical: 16, paddingHorizontal: 8 },
+  paso: { alignItems: 'center', gap: 4 },
+  pasoBubble: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.muted, alignItems: 'center', justifyContent: 'center' },
+  pasoBubbleActive: { backgroundColor: C.gold, borderColor: C.gold },
+  pasoNum: { fontSize: 12, fontWeight: '800', color: C.bg },
+  pasoLabel: { fontSize: 9, color: C.muted, fontWeight: '600' },
+  form: { padding: 16 },
+  scanBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.green, borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 0.5, borderColor: C.goldLight + '60' },
+  scanIcon: { fontSize: 28 },
+  scanTitle: { fontSize: 12, fontWeight: '800', color: C.goldLight, letterSpacing: 0.5 },
+  scanSub: { fontSize: 11, color: C.text + 'AA', marginTop: 2 },
+  orText: { textAlign: 'center', color: C.muted, fontSize: 11, marginBottom: 16 },
+  fieldGroup: { marginBottom: 16 },
+  label: { fontSize: 10, fontWeight: '800', color: C.gold, letterSpacing: 1, marginBottom: 6 },
+  input: { backgroundColor: C.card, borderWidth: 0.5, borderColor: C.gold + '50', borderRadius: 10, padding: 14, fontSize: 14, color: C.text },
+  inputRow: { flexDirection: 'row' },
+  prefix: { backgroundColor: C.card2, borderWidth: 0.5, borderColor: C.gold + '50', borderTopLeftRadius: 10, borderBottomLeftRadius: 10, paddingHorizontal: 12, justifyContent: 'center', borderRightWidth: 0 },
+  prefixText: { fontSize: 13, color: C.text, fontWeight: '600' },
+  fieldHint: { fontSize: 10, color: C.muted, marginTop: 4 },
+  selectBtn: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  selectText: { fontSize: 14, color: C.text },
+  selectPlaceholder: { fontSize: 14, color: C.muted },
+  selectArrow: { fontSize: 10, color: C.gold },
+  dropdown: { backgroundColor: C.card2, borderRadius: 10, borderWidth: 0.5, borderColor: C.gold + '50', marginTop: 4, overflow: 'hidden' },
+  dropItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderBottomWidth: 0.5, borderBottomColor: C.gold + '20' },
+  dropItemActive: { backgroundColor: C.green },
+  dropEmoji: { fontSize: 18 },
+  dropText: { flex: 1, fontSize: 13, color: C.text },
+  dropTextActive: { color: C.goldLight, fontWeight: '700' },
+  dropCheck: { fontSize: 14, color: C.gold },
+  inputFixed: { flexDirection: 'row', alignItems: 'center', opacity: 0.7 },
+  fixedText: { fontSize: 14, color: C.muted },
+  preview: { marginBottom: 16 },
+  previewTitle: { fontSize: 10, fontWeight: '800', color: C.gold, letterSpacing: 1, marginBottom: 8 },
+  previewCard: { backgroundColor: C.card2, borderRadius: 14, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 0.5, borderColor: C.gold + '60' },
+  previewAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
+  previewAvatarText: { fontSize: 20, fontWeight: '800', color: C.bg },
+  previewNombre: { fontSize: 14, fontWeight: '700', color: C.text },
+  previewMun: { fontSize: 11, color: C.muted, marginTop: 2 },
+  previewBadge: { marginTop: 6, backgroundColor: C.green, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
+  previewBadgeText: { fontSize: 10, color: C.goldLight, fontWeight: '600' },
+  createBtn: { backgroundColor: C.gold, borderRadius: 30, padding: 18, alignItems: 'center', marginBottom: 12 },
+  createBtnLoading: { opacity: 0.7 },
+  createBtnText: { fontSize: 14, fontWeight: '900', color: C.bg, letterSpacing: 0.5 },
+  disclaimer: { fontSize: 10, color: C.muted, textAlign: 'center', lineHeight: 15 },
+});
+------------------------------------------------------------
+
+Ahora actualiza App.tsx para mostrar RegistroScreen si no hay usuario,
+y HomeScreen si ya está registrado:
+
+import React from 'react';
+import { AppProvider, useApp } from './src/context/AppContext';
+import HomeScreen from './src/screens/HomeScreen';
+import RegistroScreen from './src/screens/RegistroScreen';
+
+function RootNavigator() {
+  const { state, dispatch } = useApp();
+  if (!state.usuario) {
+    return  {}} />;
+  }
+  return ;
+}
+
+export default function App() {
+  return (
+    
+      
+    
+  );
+}
+
+Confirma que:
+1. Si no hay usuario guardado → muestra RegistroScreen
+2. Al presionar "Crear mi Pasaporte" → navega a HomeScreen con el nombre del usuario
+3. Al recargar la app → si ya hay usuario en AsyncStorage, va directo al HomeScreen
