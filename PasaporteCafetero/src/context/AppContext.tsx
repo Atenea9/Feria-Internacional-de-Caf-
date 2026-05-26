@@ -20,8 +20,11 @@ export interface Transaccion {
   id: string;
   tipo: string;
   standId?: string;
+  standNombre?: string;
   municipioId?: string;
   puntos: number;
+  monto?: number;
+  selloOtorgado?: boolean;
   fecha: string;
   descripcion: string;
 }
@@ -140,3 +143,5 @@ export function useApp(): AppContextValue {
   if (!ctx) throw new Error('useApp debe usarse dentro de AppProvider');
   return ctx;
 }
+
+export const useAppContext = useApp;

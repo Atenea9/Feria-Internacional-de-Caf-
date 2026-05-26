@@ -6,6 +6,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useApp } from '../context/AppContext';
+import { useNav } from '../context/NavContext';
 import { MUNICIPIOS } from '../data/mockData';
 import { DonutRing, HorizontalBarChart, VerticalBarChart, StatPill } from '../components/Charts';
 
@@ -107,6 +108,7 @@ const MunicipioCard = ({ m, visitado }: { m: typeof MUNICIPIOS[0]; visitado: boo
 // ── HomeScreen ────────────────────────────────────────────────────────────────
 export default function HomeScreen() {
   const { state } = useApp();
+  const { navigate } = useNav();
   const usuario = state.usuario;
   const puntos   = usuario?.puntos ?? 0;
   const sellos   = usuario?.sellos?.length ?? 0;
@@ -218,7 +220,16 @@ export default function HomeScreen() {
           </View>
           <View style={s.accesosGrid}>
             {ACCESOS.map((a, i) => (
-              <TouchableOpacity key={i} style={s.accesoItem} activeOpacity={0.75}>
+              <TouchableOpacity
+                key={i}
+                style={s.accesoItem}
+                activeOpacity={0.75}
+                onPress={() => {
+                  if (a.label === 'Escanear QR') navigate('vendedor');
+                  else if (a.label === 'Ranking')  navigate('ranking');
+                  else if (a.label === 'Mis Sellos') navigate('pasaporte');
+                }}
+              >
                 <LinearGradient colors={[C.card2, C.card]} style={s.accesoGrad}>
                   <View style={s.accesoIconBox}>
                     <Text style={s.accesoIcon}>{a.icon}</Text>
@@ -236,7 +247,7 @@ export default function HomeScreen() {
             <View style={{ flex: 1 }}>
               <Text style={s.pasaporteBannerLabel}>PASAPORTE CAFETERO</Text>
               <Text style={s.pasaporteBannerSub}>Tu identidad en la feria</Text>
-              <TouchableOpacity style={s.pasaporteBtn}>
+              <TouchableOpacity style={s.pasaporteBtn} onPress={() => navigate('pasaporte')}>
                 <Text style={s.pasaporteBtnTxt}>VER MI PASAPORTE</Text>
               </TouchableOpacity>
             </View>
@@ -377,22 +388,22 @@ export default function HomeScreen() {
       <View style={s.navShell}>
         <LinearGradient colors={['#1A0F00CC', '#1A0F00FF']} style={s.nav}>
           {[
-            { icon: '🏠', label: 'INICIO', active: true },
-            { icon: '🗺️', label: 'MAPA', active: false },
-            { icon: '📷', label: '', qr: true, active: false },
-            { icon: '📊', label: 'RANKING', active: false },
-            { icon: '👤', label: 'PERFIL', active: false },
+            { icon: '🏠', label: 'INICIO',    screen: 'home'      as const },
+            { icon: '🎫', label: 'PASAPORTE', screen: 'pasaporte' as const },
+            { icon: '📷', label: '',           screen: 'vendedor'  as const, qr: true },
+            { icon: '🏆', label: 'RANKING',   screen: 'ranking'   as const },
+            { icon: '👤', label: 'PERFIL',    screen: 'pasaporte' as const },
           ].map((n, i) => (
-            <TouchableOpacity key={i} style={s.navItem} activeOpacity={0.7}>
+            <TouchableOpacity key={i} style={s.navItem} activeOpacity={0.7} onPress={() => navigate(n.screen)}>
               {n.qr ? (
                 <LinearGradient colors={[C.goldLight, C.gold]} style={s.navQR}>
                   <Text style={{ fontSize: 22 }}>📷</Text>
                 </LinearGradient>
               ) : (
                 <>
-                  <Text style={[s.navIcon, n.active && s.navIconActive]}>{n.icon}</Text>
-                  <Text style={[s.navLabel, n.active && s.navLabelActive]}>{n.label}</Text>
-                  {n.active && <View style={s.navDot} />}
+                  <Text style={[s.navIcon, n.screen === 'home' && s.navIconActive]}>{n.icon}</Text>
+                  <Text style={[s.navLabel, n.screen === 'home' && s.navLabelActive]}>{n.label}</Text>
+                  {n.screen === 'home' && <View style={s.navDot} />}
                 </>
               )}
             </TouchableOpacity>
